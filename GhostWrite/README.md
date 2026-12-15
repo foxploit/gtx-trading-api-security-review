@@ -23,7 +23,7 @@
   <img src="https://img.shields.io/badge/role%20abused-auditor-black?style=flat-square" alt="Role abused: auditor">
 </p>
 
-<p align="center"> <sub>Este README está en español. <a href="./README.md">English version available here</a>.</sub> </p>
+<p align="center"> <sub>This README is in English. <a href="./README.es.md">Versión en español disponible aquí</a>.</sub> </p>
 
 ---
 
