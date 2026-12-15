@@ -11,20 +11,33 @@
 
 <p align="center"> <sub>This README is in English. <a href="./README.es.md">Versión en español disponible aquí</a>.</sub> </p>
 
-## Description
+---
 
-Security findings & PoCs on GTX Trading API, an educational university project (FastAPI + PostgreSQL).
+## Overview
+
+This repository collects security findings and proofs of concept (PoC) on **GTX Trading API**, an educational university project built with FastAPI and PostgreSQL. Each finding is documented in its own folder, with the technical write-up, the PoC code, and remediation recommendations.
 
 ## Findings
 
-| Finding                               | File                        | Patch   |
-| ------------------------------------- | --------------------------- | ------- |
-| Resource-exhaustion DoS on /api/login | [DoS](reports/DoS_Login.md) | Pending |
+| Finding | Classification | Severity | File | Patch |
+|---|---|---|---|---|
+| Origin validation bypass in global security middleware | OWASP API8:2023 | Critical | [GhostOrigin](GhostOrigin/) | Pending |
+| Unrestricted resource consumption via expensive Argon2 hashing in `/api/login` | OWASP API4:2023 | High | [ArgonFlood](ArgonFlood/) | Pending |
+| Broken Function Level Authorization in `GET /api/market/{symbol}` | OWASP API5:2023 | High | [GhostWrite](GhostWrite/) | Pending |
 
 ## Methodology
 
-Recon → Exploitation → PoC with evidence (code/requests). Each finding includes impact and proposed mitigation.
+1. **Reconnaissance:** analysis of the code and the exposed attack surface of the API.
+2. **Exploitation:** identification and validation of the flaw in a controlled training environment.
+3. **PoC with evidence:** reproducible script, screenshots, and requests demonstrating the impact.
+4. **Remediation:** documented impact and proposed mitigation for each finding.
 
 ## Disclaimer
 
-This repository documents security findings discovered during an authorized audit of GTX Trading API, an educational project at UCS University (formerly MSMK), with no malicious intent or production use. All content is published for learning and portfolio purposes.
+This repository documents security findings discovered during an authorized audit of GTX Trading API, an educational project at UCS University (formerly MSMK), with no malicious intent or production use. All content is published for learning and portfolio purposes. It must not be run against production systems or any infrastructure without explicit authorization.
+
+---
+
+<p align="center">
+  <sub>Findings documented within the GTX Trading API academic project.</sub>
+</p>
