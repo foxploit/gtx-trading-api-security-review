@@ -101,7 +101,7 @@ def create_test_user(admin_session, tokens):
       sys.exit(1)
 
 def Ghost_Write():
-  ghost   = log.progress("Ejecutando PoC")
+  ghost   = log.progress("Executing PoC")
   time.sleep(1)
   tokens = []
   ghost_session = requests.Session()
