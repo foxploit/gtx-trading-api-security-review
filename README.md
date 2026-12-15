@@ -21,7 +21,9 @@ This repository collects security findings and proofs of concept (PoC) on **GTX 
 
 | Finding | Classification | Severity | File | Patch |
 |---|---|---|---|---|
-| Broken Function Level Authorization in `GET /api/market/{symbol}` | OWASP API5:2023 | High | [GhostWrite](GhostWrite/README.md) | Pending |
+| Origin validation bypass in global security middleware | OWASP API8:2023 | Critical | [GhostOrigin](GhostOrigin/) | Pending |
+| Unrestricted resource consumption via expensive Argon2 hashing in `/api/login` | OWASP API4:2023 | High | [ArgonFlood](ArgonFlood/) | Pending |
+| Broken Function Level Authorization in `GET /api/market/{symbol}` | OWASP API5:2023 | High | [GhostWrite](GhostWrite/) | Pending |
 
 ## Methodology
 
