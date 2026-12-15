@@ -21,12 +21,13 @@ ADMIN_PASS = os.getenv("ADMIN_PASS")
 
 def print_banner():
   print("""
- █████╗ ██████╗  ██████╗  ██████╗ ███╗   ██╗███████╗██╗      ██████╗  ██████╗ ██████╗
-██╔══██╗██╔══██╗██╔════╝ ██╔═══██╗████╗  ██║██╔════╝██║     ██╔═══██╗██╔═══██╗██╔══██╗
-███████║██████╔╝██║  ███╗██║   ██║██╔██╗ ██║█████╗  ██║     ██║   ██║██║   ██║██║  ██║
-██╔══██║██╔══██╗██║   ██║██║   ██║██║╚██╗██║██╔══╝  ██║     ██║   ██║██║   ██║██║  ██║
-██║  ██║██║  ██║╚██████╔╝╚██████╔╝██║ ╚████║██║     ███████╗╚██████╔╝╚██████╔╝██████╔╝
-╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝  ╚═════╝ ╚═╝  ╚═══╝╚═╝     ╚══════╝ ╚═════╝  ╚═════╝ ╚═════╝
+ ██████╗ ██╗  ██╗ ██████╗ ███████╗████████╗██╗    ██╗██████╗ ██╗████████╗███████╗
+██╔════╝ ██║  ██║██╔═══██╗██╔════╝╚══██╔══╝██║    ██║██╔══██╗██║╚══██╔══╝██╔════╝
+██║  ███╗███████║██║   ██║███████╗   ██║   ██║ █╗ ██║██████╔╝██║   ██║   █████╗
+██║   ██║██╔══██║██║   ██║╚════██║   ██║   ██║███╗██║██╔══██╗██║   ██║   ██╔══╝
+╚██████╔╝██║  ██║╚██████╔╝███████║   ██║   ╚███╔███╔╝██║  ██║██║   ██║   ███████╗
+ ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚══════╝   ╚═╝    ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝   ╚═╝   ╚══════╝
+
 
                               designed by foxploit
   """)
@@ -70,16 +71,16 @@ def admin_login():
 
 def create_test_user(admin_session, tokens):
   create_process = log.progress("Creating Auditor Role test user")
-  if os.getenv("TOTP") == 'True':
-    pass
-  else:
+  if os.getenv("TOTP") != 'True':
     totp_r = admin_session.post(f"http://{URL}:8080/api/mfa/setup", json={}, headers={"X-CSRF-Token": f"{tokens[1]}"})
     data   = totp_r.json()
     secret = data["secret"]
     set_key("ArgonFlood/.env", "TOTP", f"True")
     set_key("ArgonFlood/.env", "TOTP_CODE", f"{secret}")
     code   = pyotp.TOTP(secret).now()
-    totp_s = admin_session.post(f"http://{URL}:8080/api/mfa/enable", json={"code": f"{code}"}, headers={"X-CSRF-Token": f"{tokens[1]}"})
+    admin_session.post(f"http://{URL}:8080/api/mfa/enable", json={"code": f"{code}"}, headers={"X-CSRF-Token": f"{tokens[1]}"})
+    admin_session, tokens = admin_login()
+  admin_session.post(f"http://{URL}:8080/api/users", json={"display_name": "ArgonFlood"}, headers={"X-CSRF-Token": f"{tokens[1]}"})
 
 
 if __name__ == "__main__":
