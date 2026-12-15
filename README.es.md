@@ -1,6 +1,10 @@
 # Reporte GTX
 
 <p align="center">
+  <img src="static/banner.png" alt="Banner de GTX Trading API Security Review" width="100%">
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Python-8A2BE2?style=for-the-badge&logo=python&logoColor=white&labelColor=1a0b2e" />
   <img src="https://img.shields.io/badge/FastAPI-8A2BE2?style=for-the-badge&logo=fastapi&logoColor=white&labelColor=1a0b2e" />
   <img src="https://img.shields.io/badge/PostgreSQL-8A2BE2?style=for-the-badge&logo=postgresql&logoColor=white&labelColor=1a0b2e" />
