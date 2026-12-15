@@ -28,7 +28,6 @@ def print_banner():
 ╚██████╔╝██║  ██║╚██████╔╝███████║   ██║   ╚███╔███╔╝██║  ██║██║   ██║   ███████╗
  ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚══════╝   ╚═╝    ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝   ╚═╝   ╚══════╝
 
-
                               designed by foxploit
   """)
 
@@ -43,7 +42,7 @@ def admin_login():
     if csrf != None and jwt != None:
       tokens.append(jwt)
       tokens.append(csrf)
-      admin_progress.success("Tokens were obtained")
+      admin_progress.success("Admin Tokens were obtained")
     else:
       admin_progress.failure("No Tokens were obtained")
       sys.exit(1)
@@ -57,7 +56,7 @@ def admin_login():
         if csrf != None and jwt != None:
           tokens.append(jwt)
           tokens.append(csrf)
-          admin_progress.success("Tokens were obtained")
+          admin_progress.success("Admin Tokens were obtained")
         else:
           admin_progress.failure("No Tokens were obtained")
           sys.exit(1)
@@ -70,17 +69,34 @@ def admin_login():
   return admin_session, tokens
 
 def create_test_user(admin_session, tokens):
-  create_process = log.progress("Creating Auditor Role test user")
+  create_process = log.progress("Creating Auditor Role user")
   if os.getenv("TOTP") != 'True':
     totp_r = admin_session.post(f"http://{URL}:8080/api/mfa/setup", json={}, headers={"X-CSRF-Token": f"{tokens[1]}"})
     data   = totp_r.json()
     secret = data["secret"]
-    set_key("ArgonFlood/.env", "TOTP", f"True")
-    set_key("ArgonFlood/.env", "TOTP_CODE", f"{secret}")
+    set_key("GhostWrite/.env", "TOTP", f"True")
+    set_key("GhostWrite/.env", "TOTP_CODE", f"{secret}")
     code   = pyotp.TOTP(secret).now()
     admin_session.post(f"http://{URL}:8080/api/mfa/enable", json={"code": f"{code}"}, headers={"X-CSRF-Token": f"{tokens[1]}"})
     admin_session, tokens = admin_login()
-  admin_session.post(f"http://{URL}:8080/api/users", json={"display_name": "ArgonFlood"}, headers={"X-CSRF-Token": f"{tokens[1]}"})
+  is_user_created = False
+  def check_user_status():
+    user_cr = admin_session.get(f"http://{URL}:8080/api/users", headers={"X-CSRF-Token": f"{tokens[1]}"})
+    data = user_cr.json()
+    for i in range(len(data)):
+      if data[i]["email"] == "ghostwrite@ghostwrite.com":
+        is_user_created = True
+        create_process.success("User GhostWrite was created successfully")
+        break
+    is_user_created = False
+  check_user_status()
+  if is_user_created != True:
+    admin_session.post(f"http://{URL}:8080/api/users", json={"display_name": "GhostWrite", "email": "GhostWrite@GhostWrite.com", "password": f"{ADMIN_PASS}", "role": "auditor"}, headers={"X-CSRF-Token": f"{tokens[1]}"})
+    check_user_status()
+    if is_user_created != True:
+      create_process.failure("Auditor Role user was not created")
+      sys.exit(1)
+
 
 
 if __name__ == "__main__":
