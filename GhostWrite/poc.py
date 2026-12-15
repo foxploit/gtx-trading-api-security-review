@@ -78,7 +78,9 @@ def create_test_user(admin_session, tokens):
     data   = totp_r.json()
     secret = data["secret"]
     set_key("GhostWrite/.env", "TOTP", f"True")
+    os.environ["TOTP"] = "True"
     set_key("GhostWrite/.env", "TOTP_CODE", f"{secret}")
+    os.environ["TOTP_CODE"] = secret
     code   = pyotp.TOTP(secret).now() # type: ignore
     admin_session.post(f"http://{URL}:8080/api/mfa/enable", json={"code": f"{code}"}, headers={"X-CSRF-Token": f"{tokens[1]}"})
     admin_session, tokens = admin_login()
@@ -128,5 +130,6 @@ def Ghost_Write():
 if __name__ == "__main__":
   print_banner()
   admin_session, tokens = admin_login()
+  time.sleep(1)
   create_test_user(admin_session, tokens)
   Ghost_Write()
