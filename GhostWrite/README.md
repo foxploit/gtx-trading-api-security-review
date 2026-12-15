@@ -50,7 +50,7 @@ Every other write endpoint in the API enforces a role check explicitly (`POST /a
 - **Affects the order matching engine.** `POST /api/orders` reads the same `market_data` value to compute the execution price, the order notional, and pre-trade risk checks (`max_order_notional`, `max_position_notional`, `max_daily_loss`).
 - **No audit trail.** Unlike order-related operations, which are recorded in a signed, hash-chained `order_ledger`, this price update leaves no record of which user triggered it or when.
 
-Full technical write-up, PoC output, and remediation steps: [`GhostWrite_Vulnerabilidad.md`](./GhostWrite_Vulnerabilidad.md).
+Full technical write-up, PoC output, and remediation steps: [`GhostWrite_Vulnerability.md`](./GhostWrite_Vulnerability.md).
 
 ## Requirements
 
@@ -94,7 +94,7 @@ Prices and timestamps (`captured_at`) change at the exact moment the auditor ses
 3. Record every reference price change in an auditable, tamper-evident log.
 4. Audit the remaining `GET` routes in the API for the same pattern of a read endpoint hiding a write.
 
-Detailed analysis in [`GhostWrite_Vulnerabilidad.md`](./GhostWrite_Vulnerabilidad.md).
+Detailed analysis in [`GhostWrite_Vulnerability.md`](./GhostWrite_Vulnerability.md).
 
 ## Disclaimer
 
