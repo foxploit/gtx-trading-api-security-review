@@ -67,9 +67,9 @@ python-dotenv
 ## Installation
 
 ```bash
-git clone <repo>
-cd GhostWrite
+git clone https://github.com/foxploit/gtx-trading-api-security-review.git
 pip install -r requirements.txt
+cd GhostWrite
 cp .env.example .env   # fill in IP, ADMIN_MAIL, ADMIN_PASS
 ```
 
