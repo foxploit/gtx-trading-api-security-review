@@ -175,6 +175,7 @@ def Ledger_Bleed_setup(admin_session, tokens):
 
   users = admin_session.get(f"http://{URL}:8080/api/users", headers={"X-CSRF-Token": f"{tokens[1]}"})
   i = 1
+  PoC_account_ids = []
   for user in users.json():
     if user["email"] == "poc-1@poc-1.com" or user["email"] == "poc-2@poc-2.com":
       customers = log.progress(f"Creating Customer Account for PoC-{i} User to operate")
@@ -183,10 +184,31 @@ def Ledger_Bleed_setup(admin_session, tokens):
         accounts = admin_session.get(f"http://{URL}:8080/api/customers", headers={"X-CSRF-Token": f"{tokens[1]}"})
         for account in accounts.json():
           if account["full_name"] == f"PoC-{i}":
-            customers.success(f"\033[92mAccount is already created -> id:{account["id"]}\033[0m")
+              PoC_account_ids.append(account["id"])
+              customers.success(f"\033[92mAccount is already created -> id:{account["id"]}\033[0m")
       else:
-        customers.success(f"\033[92mCreated id {r["id"]} account\033[0m")
+        PoC_account_ids.append(int(r.json()["id"]))
+        customers.success(f"\033[92mCreated id {r.json()["id"]} account\033[0m")
       i += 1
+
+  # Create Accounts in order to let PoC-1 & PoC-2 Operate
+
+  i = 1
+  accounts = admin_session.get(f"http://{URL}:8080/api/customers", headers={"X-CSRF-Token": f"{tokens[1]}"})
+  for account in accounts.json():
+    if account["customer_code"] == f"PoC-{i}".upper():
+      acc = log.progress(f"Creating Trading Account PoC-{i}")
+      r = admin_session.post(f"http://{URL}:8080/api/accounts", json={"customer_id": f"{PoC_account_ids[i - 1]}", "account_number": f"PoC-{i}",  "currency": "USD", "cash_balance": 1000000, "max_order_notional": 50000, "max_position_notional": 75000, "max_daily_loss": 5000}, headers={"X-CSRF-Token": f"{tokens[1]}"})
+      if "ya existe" in r.text:
+        trading_accounts = admin_session.get(f"http://{URL}:8080/api/accounts", headers={"X-CSRF-Token": f"{tokens[1]}"})
+        for t_account in trading_accounts.json():
+          if t_account["full_name"] == f"PoC-{i}":
+            acc.success(f"\033[92mTrading Account is already created -> id: {t_account["id"]}\033[0m")
+      else:
+        data = r.json()
+        acc.success(f"\033[92mTrading Account with id {data["id"]} was created\033[0m")
+      i += 1
+
 
   ledger_setup_1.success("\033[92mPoC Users enviroment setup successfully created\033[0m")
 
