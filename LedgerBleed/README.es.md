@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="static/banner.png" alt="Banner de LedgerBleed" width="100%">
+</p>
+
 <h1 align="center">LedgerBleed</h1>
 
 <p align="center">
@@ -76,6 +80,14 @@ python3 LedgerBleed/poc.py
 ```
 
 Si es necesario, el script creará un usuario auditor `LedgerBleed@LedgerBleed.com` y dos usuarios trader independientes (`PoC-1`, `PoC-2`) con sus propios clientes y cuentas, y demostrará que PoC-1 puede observar el estado del ledger generado por la operación ajena de PoC-2.
+
+## Salida de ejemplo
+
+<p align="center">
+  <img src="static/PoC.png" alt="Salida de la PoC de LedgerBleed" width="100%">
+</p>
+
+`event_count` y `last_hash` cambian para PoC-1 únicamente por la operación ajena de PoC-2, confirmando la fuga entre clientes.
 
 ## Remediación
 
