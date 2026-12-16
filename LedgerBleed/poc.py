@@ -161,11 +161,14 @@ def Ledger_Bleed_setup(admin_session, tokens):
       data = secret_data.json()
       secret = data["secret"]
       set_key("LedgerBleed/.env", f"PoC_{PoC_User}_TOTP", f"True")
-      os.environ["PoC_1_TOTP"] = "True"
+      os.environ[f"PoC_{PoC_User}_TOTP"] = "True"
       set_key("LedgerBleed/.env", f"PoC_{PoC_User}_TOTP_CODE", f"{secret}")
-      os.environ["PoC_1_TOTP_CODE"] = secret
+      os.environ[f"PoC_{PoC_User}_TOTP_CODE"] = secret
       code = pyotp.TOTP(secret).now() # type: ignore
-      PoC_session.post(f"http://{URL}:8080/api/mfa/enable", json={"code": f"{code}"},  headers={"X-CSRF-Token": f"{PoC_tokens[1]}"})
+      enable_r = PoC_session.post(f"http://{URL}:8080/api/mfa/enable", json={"code": f"{code}"},  headers={"X-CSRF-Token": f"{PoC_tokens[1]}"})
+      if enable_r.status_code != 200:
+          logg.failure(f"MFA enable failed for PoC User {PoC_User}: {enable_r.status_code} {enable_r.text}")
+          sys.exit(1)
       logg.success(f"\033[92mMFA enabled for PoC User {PoC_User}\033[0m")
 
   mfa_setup(1)
@@ -188,14 +191,18 @@ def Ledger_Bleed_setup(admin_session, tokens):
               if os.getenv("PoC_1_ACCOUNT_ID") == None:
                 if i == 1:
                   set_key("LedgerBleed/.env", f"PoC_1_ACCOUNT_ID", f"{account["id"]}")
-                  os.environ["PoC_1_ACCOUNT_ID"] = account["id"]
+                  os.environ["PoC_1_ACCOUNT_ID"] = str(account["id"])
                 else:
                   set_key("LedgerBleed/.env", f"PoC_2_ACCOUNT_ID", f"{account["id"]}")
-                  os.environ["PoC_2_ACCOUNT_ID"] = account["id"]
+                  os.environ["PoC_2_ACCOUNT_ID"] = str(account["id"])
               customers.success(f"\033[92mAccount is already created -> id:{account["id"]}\033[0m")
       else:
-        PoC_account_ids.append(int(r.json()["id"]))
-        customers.success(f"\033[92mCreated id {r.json()["id"]} account\033[0m")
+        new_id = int(r.json()["id"])
+        PoC_account_ids.append(new_id)
+        env_key = "PoC_1_ACCOUNT_ID" if i == 1 else "PoC_2_ACCOUNT_ID"
+        set_key("LedgerBleed/.env", env_key, str(new_id))
+        os.environ[env_key] = str(new_id)
+        customers.success(f"\033[92mCreated id {new_id} account\033[0m")
       i += 1
 
   # Create Accounts in order to let PoC-1 & PoC-2 Operate
@@ -226,12 +233,12 @@ def Ledger_Bleed():
 
   # First Trade values
   trade1 = log.progress("Executing first operation")
-  PoC_1_session.post(f"http://{URL}:8080/api/login", json={"email": "PoC-1@PoC-1.com", "password": f"{ADMIN_PASS}", "totp_code": f"{pyotp.TOTP(os.getenv("PoC_1_TOTP_CODE")).now()}"}) # type: ignore
+  r = PoC_1_session.post(f"http://{URL}:8080/api/login", json={"email": "PoC-1@PoC-1.com", "password": f"{ADMIN_PASS}", "totp_code": f"{pyotp.TOTP(os.getenv("PoC_1_TOTP_CODE")).now()}"}) # type: ignore
   PoC_1_csrf = PoC_1_session.cookies.get("gtx_csrf")
   PoC_1_session.post(f"http://{URL}:8080/api/orders", json={"account_id": os.getenv("PoC_1_ACCOUNT_ID"), "symbol": "BOND1", "side": "BUY", "quantity": 2}, headers={"X-CSRF-Token": f"{PoC_1_csrf}"})
   r = PoC_1_session.get(f"http://{URL}:8080/api/order-ledger/verify", headers={"X-CSRF-Token": f"{PoC_1_csrf}"})
   data = r.json()
-  trade1.success(f"\033[92mTrade was successfull -> \033[95mevent_count = {data["event_count"]} \033[92m-> \033[95mlast_hash = {data["last_hash"]}\033[0m")
+  trade1.success(f"\033[92mTrade was successfull\033[0m")
   event_count = data["event_count"]
   last_hash = data["last_hash"]
 
@@ -240,13 +247,14 @@ def Ledger_Bleed():
   PoC_2_session.post(f"http://{URL}:8080/api/login", json={"email": "PoC-2@PoC-2.com", "password": f"{ADMIN_PASS}", "totp_code": f"{pyotp.TOTP(os.getenv("PoC_2_TOTP_CODE")).now()}"}) # type: ignore
   PoC_2_csrf = PoC_2_session.cookies.get("gtx_csrf")
   PoC_2_session.post(f"http://{URL}:8080/api/orders", json={"account_id": os.getenv("PoC_2_ACCOUNT_ID"), "symbol": "BOND1", "side": "BUY", "quantity": 2}, headers={"X-CSRF-Token": f"{PoC_2_csrf}"})
-  r = PoC_2_session.get(f"http://{URL}:8080/api/order-ledger/verify", headers={"X-CSRF-Token": f"{PoC_2_csrf}"})
+  ledger_session = requests.Session()
+  ledger_session.post(f"http://{URL}:8080/api/login", json={"email": "LedgerBleed@LedgerBleed.com", "password": f"{ADMIN_PASS}"}) # type: ignore
+  ledger_csrf = ledger_session.cookies.get("gtx-csrf")
+  r = ledger_session.get(f"http://{URL}:8080/api/order-ledger/verify", headers={"X-CSRF-Token": f"{PoC_2_csrf}"})
   data = r.json()
-  trade2.success(f"\033[92mTrade was successfull -> \033[95mevent_count = {data["event_count"]} \033[92m-> \033[95mlast_hash = {data["last_hash"]}\033[0m")
+  trade2.success(f"\033[92mTrade was successfull\033[0m")
   time.sleep(1)
-  poc.success(f"\033[92mProbed PoC: First trade values \033[36m{event_count} \033[92m& \033[36m{last_hash} \033[92m-> Post second Trade values -> \033[36m{data["event_count"]} \033[92m& \033[36m{data["last_hash"]}")
-
-# TODO hacer el PoC -> Lanzar una opracion -> verificar /order-ledger/verify -> lanzar otra operacion con el otro usuario -> volver a verficar con cualquierda de los dos
+  poc.success(f"\033[92mProbed PoC: First trade values \033[93m{event_count} \033[92m& \033[93m{last_hash} \033[92m-> Post second Trade values -> \033[36m{data["event_count"]} \033[92m& \033[36m{data["last_hash"]}")
 
 if __name__ == "__main__":
   try:
@@ -262,7 +270,7 @@ if __name__ == "__main__":
     Ledger_Bleed()
   except (KeyError, TypeError):
     log.failure("Previous .env key are present on .env file, the programm will proceed to clean them")
-    for k in ("TOTP", "TOTP_CODE", "PoC_1_TOTP", "PoC_1_TOTP_CODE", "PoC_2_TOTP", "PoC_2_TOTP_CODE"):
+    for k in ("TOTP", "TOTP_CODE", "PoC_1_TOTP", "PoC_1_TOTP_CODE", "PoC_2_TOTP", "PoC_2_TOTP_CODE", "PoC_1_ACCOUNT_ID", "PoC_2_ACCOUNT_ID"):
         unset_key("LedgerBleed/.env", k)
         os.environ.pop(k, None)
     SECRETS = load_dotenv()
