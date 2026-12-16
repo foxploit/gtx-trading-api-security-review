@@ -185,6 +185,9 @@ def Ledger_Bleed_setup(admin_session, tokens):
         for account in accounts.json():
           if account["full_name"] == f"PoC-{i}":
               PoC_account_ids.append(account["id"])
+              if os.getenv("PoC_1_ACCOUNT_ID") == None:
+                set_key("LedgerBleed/.env", f"PoC_1_ACCOUNT_ID", f"{account["id"]}")
+                os.environ["PoC_1_ACCOUNT_ID"] = account["id"]
               customers.success(f"\033[92mAccount is already created -> id:{account["id"]}\033[0m")
       else:
         PoC_account_ids.append(int(r.json()["id"]))
@@ -212,23 +215,40 @@ def Ledger_Bleed_setup(admin_session, tokens):
 
   ledger_setup_1.success("\033[92mPoC Users enviroment setup successfully created\033[0m")
 
+def Ledger_Bleed():
+  poc = log.progress("Executing PoC")
+  trade1 = log.progress("Executing first operation")
+  PoC_1_session = requests.Session()
+  PoC_2_session = requests.Session()
+
+  PoC_1_session.post(f"http://{URL}:8080/api/login", json={"email": "PoC-1@PoC-1.com", "password": f"{ADMIN_PASS}", "totp_code": f"{pyotp.TOTP(os.getenv("PoC_1_TOTP_CODE")).now()}"}) # type: ignore
+  PoC_1_csrf = PoC_1_session.cookies.get("gtx_csrf")
+  PoC_1_session.post(f"http://{URL}:8080/api/orders", json={"account_id": os.getenv("PoC_1_ACCOUNT_ID"), "symbol": "BOND1", "side": "BUY", "quantity": 2}, headers={"X-CSRF-Token": f"{PoC_1_csrf}"})
+  r = PoC_1_session.get(f"http://{URL}:8080/api/order-ledger/verify", headers={"X-CSRF-Token": f"{PoC_1_csrf}"})
+  data = r.json()
+  print(data)
+  trade1.success(f"Trade was successfull -> event_count = {data["event_count"]}")
+  pass
+
 # TODO hacer el PoC -> Lanzar una opracion -> verificar /order-ledger/verify -> lanzar otra operacion con el otro usuario -> volver a verficar con cualquierda de los dos
 
 if __name__ == "__main__":
-  try:
+  #try:
     print_banner()
     admin_session, tokens = admin_login()
     create_test_user(admin_session, tokens)
     create_poc_users(admin_session, tokens)
     Ledger_Bleed_setup(admin_session, tokens)
-  except (KeyError, TypeError):
-    log.failure("Previous .env key are present on .env file, the programm will proceed to clean them")
-    for k in ("TOTP", "TOTP_CODE", "PoC_1_TOTP", "PoC_1_TOTP_CODE", "PoC_2_TOTP", "PoC_2_TOTP_CODE"):
-        unset_key("LedgerBleed/.env", k)
-        os.environ.pop(k, None)
-    SECRETS = load_dotenv()
-    time.sleep(1)
-    admin_session, tokens = admin_login()
-    create_test_user(admin_session, tokens)
-    create_poc_users(admin_session, tokens)
-    Ledger_Bleed_setup(admin_session, tokens)
+    Ledger_Bleed()
+  #except (KeyError, TypeError):
+    #log.failure("Previous .env key are present on .env file, the programm will proceed to clean them")
+    #for k in ("TOTP", "TOTP_CODE", "PoC_1_TOTP", "PoC_1_TOTP_CODE", "PoC_2_TOTP", "PoC_2_TOTP_CODE"):
+    #    unset_key("LedgerBleed/.env", k)
+    #    os.environ.pop(k, None)
+    #SECRETS = load_dotenv()
+    #time.sleep(1)
+    #ad#min_session, tokens = admin_login()
+    #create_test_user(admin_session, tokens)
+    #create_poc_users(admin_session, tokens)
+    #Ledger_Bleed_setup(admin_session, tokens)
+    #Ledger_Bleed()
