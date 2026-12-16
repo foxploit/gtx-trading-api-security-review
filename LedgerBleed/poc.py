@@ -133,30 +133,49 @@ def create_poc_users(admin_session, tokens):
     if check_user_status(2) != True:
       create_process.failure("PoC-2 user was not created")
       sys.exit(1)
-  create_process.success(f"\033[92m PoC Users (PoC-1 & PoC-2) were created successfully\033[0m")
+  create_process.success(f"\033[92mPoC Users (PoC-1 & PoC-2) were created successfully\033[0m")
 
 def Ledger_Bleed_setup():
-  ledger = log.progress("Executing PoC enviroment setup")
+  ledger_setup_1 = log.progress("Executing PoC Users enviroment setup")
+
+
 
   # PoC 1 Trader Role Setup
+  def mfa_setup(PoC_User:int):
+    logg = log.progress(f"Enabling MFA for PoC User {PoC_User}")
+    PoC_tokens = []
+    PoC_session  = requests.Session()
+    r = PoC_session.post(f"http://{URL}:8080/api/login", json={"email": f"PoC-{PoC_User}@PoC-{PoC_User}.com", "password": f"{ADMIN_PASS}"})
+    if "MFA_REQUIRED" in r.text:
+      if os.getenv(f"PoC_{PoC_User}_TOTP_CODE") == None:
+        logg.failure("MFA is alredy enabled but no TOTP CODE is saved on local .env")
+        sys.exit(1)
+      else:
+        logg.success("\033[92mMFA already enabled & TOTP CODE is available on local .env\033[0m")
+    else:
+      PoC_session.post(f"http://{URL}:8080/api/login", json={"email": f"PoC-{PoC_User}@PoC-{PoC_User}.com", "password": f"{ADMIN_PASS}"})
+      csrf = PoC_session.cookies.get("gtx_csrf")
+      jwt  = PoC_session.cookies.get("gtx_session")
+      PoC_tokens.append(jwt)
+      PoC_tokens.append(csrf)
+      ledger_setup_1.status("Enabling MFA on PoC-1 User")
+      secret_data = PoC_session.post(f"http://{URL}:8080/api/mfa/setup", json={}, headers={"X-CSRF-Token": f"{PoC_tokens[1]}"})
+      data = secret_data.json()
+      secret = data["secret"]
+      set_key("LedgerBleed/.env", f"PoC_{PoC_User}_TOTP", f"True")
+      os.environ["PoC_1_TOTP"] = "True"
+      set_key("LedgerBleed/.env", f"PoC_{PoC_User}_TOTP_CODE", f"{secret}")
+      os.environ["PoC_1_TOTP_CODE"] = secret
+      code = pyotp.TOTP(secret).now() # type: ignore
+      PoC_session.post(f"http://{URL}:8080/api/mfa/enable", json={"code": f"{code}"},  headers={"X-CSRF-Token": f"{PoC_tokens[1]}"})
+      logg.success(f"MFA enabled for PoC User {PoC_User}")
 
-  PoC_1_tokens = []
-  PoC_1_session  = requests.Session()
-  PoC_1_session.post(f"http://{URL}:8080/api/login", json={"email": "PoC-1@PoC-1.com", "password": f"{ADMIN_PASS}"})
-  csrf = PoC_1_session.cookies.get("gtx_csrf")
-  jwt  = PoC_1_session.cookies.get("gtx_session")
-  PoC_1_tokens.append(jwt)
-  PoC_1_tokens.append(csrf)
+  mfa_setup(1)
+  mfa_setup(2)
 
-  # PoC 2 Trader Role Setup
 
-  PoC_2_tokens = []
-  PoC_2_session  = requests. Session()
-  PoC_2_session.post(f"http://{URL}:8080/api/login", json={"email": "PoC-2@PoC-2.com", "password": f"{ADMIN_PASS}"})
-  csrf = PoC_2_session.cookies.get("gtx_csrf")
-  jwt  = PoC_2_session.cookies.get("gtx_session")
-  PoC_2_tokens.append(jwt)
-  PoC_2_tokens.append(csrf)
+
+  ledger_setup_1.success("\033[92mPoC Users enviroment setup successfully created\033[0m")
 
 
 if __name__ == "__main__":
@@ -164,3 +183,4 @@ if __name__ == "__main__":
   admin_session, tokens = admin_login()
   create_test_user(admin_session, tokens)
   create_poc_users(admin_session, tokens)
+  Ledger_Bleed_setup()
