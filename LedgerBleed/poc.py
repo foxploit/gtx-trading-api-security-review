@@ -100,7 +100,43 @@ def create_test_user(admin_session, tokens):
       create_process.failure("Auditor Role user was not created")
       sys.exit(1)
 
+def create_poc_users(admin_session, tokens):
+  create_process = log.progress("Creating PoC users")
+  time.sleep(1)
+  if os.getenv("TOTP") != 'True':
+    totp_r = admin_session.post(f"http://{URL}:8080/api/mfa/setup", json={}, headers={"X-CSRF-Token": f"{tokens[1]}"})
+    data   = totp_r.json()
+    secret = data["secret"]
+    set_key("LedgerBleed/.env", "TOTP", f"True")
+    os.environ["TOTP"] = "True"
+    set_key("LedgerBleed/.env", "TOTP_CODE", f"{secret}")
+    os.environ["TOTP_CODE"] = secret
+    code   = pyotp.TOTP(secret).now() # type: ignore
+    admin_session.post(f"http://{URL}:8080/api/mfa/enable", json={"code": f"{code}"}, headers={"X-CSRF-Token": f"{tokens[1]}"})
+    admin_session, tokens = admin_login()
+  def check_user_status(p):
+    is_user_created = False
+    user_cr = admin_session.get(f"http://{URL}:8080/api/users", headers={"X-CSRF-Token": f"{tokens[1]}"})
+    data = user_cr.json()
+    for i in range(-1, len(data)):
+      if data[i]["email"] == f"poc-{p}@poc-{p}.com":
+        is_user_created = True
+        break
+    return is_user_created
+  if check_user_status(1) != True:
+    admin_session.post(f"http://{URL}:8080/api/users", json={"display_name": "PoC-1", "email": "PoC-1@PoC-1.com", "password": f"{ADMIN_PASS}", "role": "trader"}, headers={"X-CSRF-Token": f"{tokens[1]}"})
+    if check_user_status(1) != True:
+      create_process.failure("PoC-1 user was not created")
+      sys.exit(1)
+  if check_user_status(2) != True:
+    admin_session.post(f"http://{URL}:8080/api/users", json={"display_name": "PoC-2", "email": "PoC-2@PoC-2.com", "password": f"{ADMIN_PASS}", "role": "trader"}, headers={"X-CSRF-Token": f"{tokens[1]}"})
+    if check_user_status(2) != True:
+      create_process.failure("PoC-2 user was not created")
+      sys.exit(1)
+  create_process.success(f"\033[92m PoC Users (PoC-1 & PoC-2) were created successfully\033[0m")
+
 if __name__ == "__main__":
   print_banner()
   admin_session, tokens = admin_login()
   create_test_user(admin_session, tokens)
+  create_poc_users(admin_session, tokens)
