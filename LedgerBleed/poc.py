@@ -222,13 +222,10 @@ if __name__ == "__main__":
     create_poc_users(admin_session, tokens)
     Ledger_Bleed_setup(admin_session, tokens)
   except (KeyError, TypeError):
-    log.failure("Previous .env key are present on .env file")
-    unset_key("LedgerBleed/.env", "TOTP")
-    unset_key("LedgerBleed/.env", "TOTP_CODE")
-    unset_key("LedgerBleed/.env", "PoC_1_TOTP")
-    unset_key("LedgerBleed/.env", "PoC_1_TOTP_CODE")
-    unset_key("LedgerBleed/.env", "PoC_2_TOTP")
-    unset_key("LedgerBleed/.env", "PoC_2_TOTP_CODE")
+    log.failure("Previous .env key are present on .env file, the programm will proceed to clean them")
+    for k in ("TOTP", "TOTP_CODE", "PoC_1_TOTP", "PoC_1_TOTP_CODE", "PoC_2_TOTP", "PoC_2_TOTP_CODE"):
+        unset_key("LedgerBleed/.env", k)
+        os.environ.pop(k, None)
     SECRETS = load_dotenv()
     time.sleep(1)
     admin_session, tokens = admin_login()
