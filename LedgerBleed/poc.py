@@ -6,7 +6,7 @@ import time
 import pyotp
 import requests
 from pwn import log
-from dotenv import load_dotenv, set_key
+from dotenv import load_dotenv, set_key, unset_key
 
 # === VARIABLES  === #
 
@@ -88,8 +88,8 @@ def create_test_user(admin_session, tokens):
     is_user_created = False
     user_cr = admin_session.get(f"http://{URL}:8080/api/users", headers={"X-CSRF-Token": f"{tokens[1]}"})
     data = user_cr.json()
-    for i in range(-1, len(data)):
-      if data[i]["email"] == "ledgerbleed@ledgerbleed.com":
+    for user in data:
+      if user["email"] == "ledgerbleed@ledgerbleed.com":
         is_user_created = True
         create_process.success("\033[92mUser LedgerBleed was created successfully\033[0m")
         break
@@ -212,10 +212,26 @@ def Ledger_Bleed_setup(admin_session, tokens):
 
   ledger_setup_1.success("\033[92mPoC Users enviroment setup successfully created\033[0m")
 
+# TODO hacer el PoC -> Lanzar una opracion -> verificar /order-ledger/verify -> lanzar otra operacion con el otro usuario -> volver a verficar con cualquierda de los dos
 
 if __name__ == "__main__":
-  print_banner()
-  admin_session, tokens = admin_login()
-  create_test_user(admin_session, tokens)
-  create_poc_users(admin_session, tokens)
-  Ledger_Bleed_setup(admin_session, tokens)
+  try:
+    print_banner()
+    admin_session, tokens = admin_login()
+    create_test_user(admin_session, tokens)
+    create_poc_users(admin_session, tokens)
+    Ledger_Bleed_setup(admin_session, tokens)
+  except (KeyError, TypeError):
+    log.failure("Previous .env key are present on .env file")
+    unset_key("LedgerBleed/.env", "TOTP")
+    unset_key("LedgerBleed/.env", "TOTP_CODE")
+    unset_key("LedgerBleed/.env", "PoC_1_TOTP")
+    unset_key("LedgerBleed/.env", "PoC_1_TOTP_CODE")
+    unset_key("LedgerBleed/.env", "PoC_2_TOTP")
+    unset_key("LedgerBleed/.env", "PoC_2_TOTP_CODE")
+    SECRETS = load_dotenv()
+    time.sleep(1)
+    admin_session, tokens = admin_login()
+    create_test_user(admin_session, tokens)
+    create_poc_users(admin_session, tokens)
+    Ledger_Bleed_setup(admin_session, tokens)
