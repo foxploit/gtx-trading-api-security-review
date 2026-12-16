@@ -135,6 +135,30 @@ def create_poc_users(admin_session, tokens):
       sys.exit(1)
   create_process.success(f"\033[92m PoC Users (PoC-1 & PoC-2) were created successfully\033[0m")
 
+def Ledger_Bleed_setup():
+  ledger = log.progress("Executing PoC enviroment setup")
+
+  # PoC 1 Trader Role Setup
+
+  PoC_1_tokens = []
+  PoC_1_session  = requests.Session()
+  PoC_1_session.post(f"http://{URL}:8080/api/login", json={"email": "PoC-1@PoC-1.com", "password": f"{ADMIN_PASS}"})
+  csrf = PoC_1_session.cookies.get("gtx_csrf")
+  jwt  = PoC_1_session.cookies.get("gtx_session")
+  PoC_1_tokens.append(jwt)
+  PoC_1_tokens.append(csrf)
+
+  # PoC 2 Trader Role Setup
+
+  PoC_2_tokens = []
+  PoC_2_session  = requests. Session()
+  PoC_2_session.post(f"http://{URL}:8080/api/login", json={"email": "PoC-2@PoC-2.com", "password": f"{ADMIN_PASS}"})
+  csrf = PoC_2_session.cookies.get("gtx_csrf")
+  jwt  = PoC_2_session.cookies.get("gtx_session")
+  PoC_2_tokens.append(jwt)
+  PoC_2_tokens.append(csrf)
+
+
 if __name__ == "__main__":
   print_banner()
   admin_session, tokens = admin_login()
