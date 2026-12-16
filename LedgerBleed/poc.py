@@ -135,10 +135,8 @@ def create_poc_users(admin_session, tokens):
       sys.exit(1)
   create_process.success(f"\033[92mPoC Users (PoC-1 & PoC-2) were created successfully\033[0m")
 
-def Ledger_Bleed_setup():
+def Ledger_Bleed_setup(admin_session, tokens):
   ledger_setup_1 = log.progress("Executing PoC Users enviroment setup")
-
-
 
   # PoC 1 Trader Role Setup
   def mfa_setup(PoC_User:int):
@@ -168,12 +166,27 @@ def Ledger_Bleed_setup():
       os.environ["PoC_1_TOTP_CODE"] = secret
       code = pyotp.TOTP(secret).now() # type: ignore
       PoC_session.post(f"http://{URL}:8080/api/mfa/enable", json={"code": f"{code}"},  headers={"X-CSRF-Token": f"{PoC_tokens[1]}"})
-      logg.success(f"MFA enabled for PoC User {PoC_User}")
+      logg.success(f"\033[92mMFA enabled for PoC User {PoC_User}\033[0m")
 
   mfa_setup(1)
   mfa_setup(2)
 
+  # Create Client Account
 
+  users = admin_session.get(f"http://{URL}:8080/api/users", headers={"X-CSRF-Token": f"{tokens[1]}"})
+  i = 1
+  for user in users.json():
+    if user["email"] == "poc-1@poc-1.com" or user["email"] == "poc-2@poc-2.com":
+      customers = log.progress(f"Creating Customer Account for PoC-{i} User to operate")
+      r = admin_session.post(f"http://{URL}:8080/api/customers", json={"customer_code": f"PoC-{i}", "full_name": f"PoC-{i}", "email": f"PoC-{i}@PoC-{i}.com", "user_id": f"{user["id"]}"},  headers={"X-CSRF-Token": f"{tokens[1]}"})
+      if "ya asociado a cliente" in r.text:
+        accounts = admin_session.get(f"http://{URL}:8080/api/customers", headers={"X-CSRF-Token": f"{tokens[1]}"})
+        for account in accounts.json():
+          if account["full_name"] == f"PoC-{i}":
+            customers.success(f"\033[92mAccount is already created -> id:{account["id"]}\033[0m")
+      else:
+        customers.success(f"\033[92mCreated id {r["id"]} account\033[0m")
+      i += 1
 
   ledger_setup_1.success("\033[92mPoC Users enviroment setup successfully created\033[0m")
 
@@ -183,4 +196,4 @@ if __name__ == "__main__":
   admin_session, tokens = admin_login()
   create_test_user(admin_session, tokens)
   create_poc_users(admin_session, tokens)
-  Ledger_Bleed_setup()
+  Ledger_Bleed_setup(admin_session, tokens)
