@@ -254,7 +254,7 @@ def Ledger_Bleed():
   data = r.json()
   trade2.success(f"\033[92mTrade was successfull\033[0m")
   time.sleep(1)
-  poc.success(f"\033[92mProbed PoC: First trade values \033[93m{event_count} \033[92m& \033[93m{last_hash} \033[92m-> Post second Trade values -> \033[36m{data["event_count"]} \033[92m& \033[36m{data["last_hash"]}")
+  poc.success(f"\033[92mProbed PoC: First trade values \033[93m{event_count} \033[92m& \033[93m{last_hash} \033[92m-> Post second Trade values -> \033[36m{data["event_count"]} \033[92m& \033[36m{data["last_hash"]}\033[0m")
 
 if __name__ == "__main__":
   try:
