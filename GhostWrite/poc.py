@@ -6,7 +6,7 @@ import time
 import pyotp
 import requests
 from pwn import log
-from dotenv import load_dotenv, set_key
+from dotenv import load_dotenv, set_key, unset_key
 
 # === VARIABLES === #
 
@@ -88,8 +88,8 @@ def create_test_user(admin_session, tokens):
     is_user_created = False
     user_cr = admin_session.get(f"http://{URL}:8080/api/users", headers={"X-CSRF-Token": f"{tokens[1]}"})
     data = user_cr.json()
-    for i in range(-1, len(data)):
-      if data[i]["email"] == "ghostwrite@ghostwrite.com":
+    for user in data:
+      if user["email"] == "ghostwrite@ghostwrite.com":
         is_user_created = True
         create_process.success("\033[92mUser GhostWrite was created successfully\033[0m")
         break
@@ -128,8 +128,20 @@ def Ghost_Write():
 
 
 if __name__ == "__main__":
-  print_banner()
-  admin_session, tokens = admin_login()
-  time.sleep(1)
-  create_test_user(admin_session, tokens)
-  Ghost_Write()
+  try:
+    print_banner()
+    admin_session, tokens = admin_login()
+    time.sleep(1)
+    create_test_user(admin_session, tokens)
+    #Ghost_Write()
+  except (KeyError, TypeError):
+    log.failure("Previous .env key are present on .env file, the programm will proceed to clean them")
+    for k in ("TOTP", "TOTP_CODE"):
+        unset_key("LedgerBleed/.env", k)
+        os.environ.pop(k, None)
+    time.sleep(1)
+    SECRETS = load_dotenv()
+    admin_session, tokens = admin_login()
+    time.sleep(1)
+    create_test_user(admin_session, tokens)
+    #Ghost_Write()
