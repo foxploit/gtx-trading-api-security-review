@@ -10,7 +10,7 @@ import requests
 import threading
 import subprocess
 from pwn import log
-from dotenv import load_dotenv, set_key
+from dotenv import load_dotenv, set_key, unset_key
 
 # === VARIABLES === #
 
@@ -149,7 +149,21 @@ def Argon_Flood():
   t.join(timeout=2)
 
 if __name__ == "__main__":
-  print_banner()
-  admin_session, tokens = admin_login()
-  create_test_user(admin_session, tokens)
-  Argon_Flood()
+  try:
+    print_banner()
+    admin_session, tokens = admin_login()
+    create_test_user(admin_session, tokens)
+    Argon_Flood()
+  except (KeyError, TypeError):
+    log.failure("Previous .env key are present on .env file, the programm will proceed to clean them")
+    for k in ("TOTP", "TOTP_CODE"):
+        unset_key("LedgerBleed/.env", k)
+        os.environ.pop(k, None)
+    time.sleep(1)
+    SECRETS = load_dotenv()
+    admin_session, tokens = admin_login()
+    create_test_user(admin_session, tokens)
+    Argon_Flood()
+
+
+
