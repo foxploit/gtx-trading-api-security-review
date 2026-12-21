@@ -25,10 +25,11 @@ Este repositorio recopila hallazgos de seguridad y pruebas de concepto (PoC) sob
 
 | Hallazgo | Clasificación | Severidad | Archivo | Parche |
 |---|---|---|---|---|
-| Bypass de validación de Origin en el middleware de seguridad global | OWASP API8:2023 | Crítica | [GhostOrigin](GhostOrigin/) | Pendiente |
 | Consumo de recursos sin restricción por hashing Argon2 costoso en `/api/login` | OWASP API4:2023 | Alta | [ArgonFlood](ArgonFlood/) | Pendiente |
 | Autorización defectuosa a nivel de función en `GET /api/market/{symbol}` | OWASP API5:2023 | Alta | [GhostWrite](GhostWrite/) | Pendiente |
 | Autorización defectuosa a nivel de objeto en `GET /api/order-ledger/verify` | OWASP API1:2023 | Media | [LedgerBleed](LedgerBleed/) | Pendiente |
+| Expiración de sesión insuficiente al cerrar sesión | OWASP API2:2023 | Media | [ZombieSession](ZombieSession/) | Pendiente |
+| Bypass de validación de Origin en el middleware de seguridad global | OWASP API8:2023 | Media | [GhostOrigin](GhostOrigin/) | Pendiente |
 
 ## Metodología
 
