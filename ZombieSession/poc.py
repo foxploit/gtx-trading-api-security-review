@@ -6,7 +6,7 @@ import time
 import pyotp
 import requests
 from pwn import log
-from dotenv import load_dotenv
+from dotenv import load_dotenv,unset_key
 
 # === VARIABLES === #
 
@@ -105,7 +105,19 @@ def Zombie_Session(admin_session, tokens):
     zombie.failure(f"Token invalidated correctly (status {r.status_code})")
 
 if __name__ == "__main__":
-  print_banner()
-  admin_session, tokens = admin_login()
-  time.sleep(1)
-  Zombie_Session(admin_session, tokens)
+  try:
+    print_banner()
+    admin_session, tokens = admin_login()
+    time.sleep(1)
+    Zombie_Session(admin_session, tokens)
+  except (KeyError, TypeError):
+    log.failure("Previous .env key are present on .env file, the programm will proceed to clean them")
+    for k in ("TOTP", "TOTP_CODE"):
+        unset_key("LedgerBleed/.env", k)
+        os.environ.pop(k, None)
+    time.sleep(1)
+    SECRETS = load_dotenv()
+    time.sleep(1)
+    admin_session, tokens = admin_login()
+    time.sleep(1)
+    Zombie_Session(admin_session, tokens)
