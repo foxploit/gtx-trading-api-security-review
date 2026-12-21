@@ -108,10 +108,10 @@ def QTY_Leak():
   qtys= qty_session.get(f"http://{URL}:8080/api/instruments")
   if qtys.status_code == 200:
     for info in qtys.json():
-      log.info(f"QTY Info for {info["symbol"]} -> \033[95m{info["max_order_qty"]}\033[0m")
+      log.info(f"QTY Info for {info["symbol"]} -> \033[92m{info["max_order_qty"]}\033[0m")
       log.success("QTYLeak was successfullly executed.")
   else:
-    qty.failure(f"\033[95mQTYLeak failed -> Status Code: {qtys.status_code}\033[0m")
+    qty.failure(f"\033[92mQTYLeak failed -> Status Code: {qtys.status_code}\033[0m")
 
 if __name__ == "__main__":
   try:
